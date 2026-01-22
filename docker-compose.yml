@@ -1,0 +1,36 @@
+# docker compose up -d postgres
+name: integration-quickstart-template
+version: "3.9"
+services:
+  postgres:
+    image: postgres:16
+    container_name: quickstart-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_PASSWORD=p@ssword123
+      - POSTGRES_DB=hangfiredb
+      - POSTGRES_USER=postgres
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d hangfiredb || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  presentation.api:
+    image: ${DOCKER_REGISTRY-}presentationapi
+    depends_on:
+      - postgres
+    build:
+      context: .
+      dockerfile: src/Presentation.Api/Dockerfile
+
+  presentation.worker:
+    image: ${DOCKER_REGISTRY-}presentationworker
+    depends_on:
+      - postgres
+      - presentation.api
+    build:
+      context: .
+      dockerfile: src/Presentation.Worker/Dockerfile
